@@ -4,7 +4,8 @@
 
 namespace ui::radar {
 
-constexpr int kSize = 240;
+// constexpr int kSize = 240;
+constexpr int kSize = 224;
 constexpr int kCenterX = kSize / 2;
 constexpr int kCenterY = kSize / 2;
 

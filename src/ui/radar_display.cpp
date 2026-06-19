@@ -456,15 +456,27 @@ void drawAircraftTag(int x, int y, const services::adsb::Aircraft& plane) {
   }
   ly = std::max(1, std::min(ly, radar::kSize - block_h - 1));
 
-  if (plane.callsign[0] != '\0') {
+  // if (plane.callsign[0] != '\0') {
+  //   s_draw->setTextColor(radar::kColorLabel, radar::kColorBackground);
+  //   s_draw->drawString(plane.callsign, anchor_x, ly);
+  // }
+  // ly += line_h;
+
+  // if (plane.type[0] != '\0') {
+  //   s_draw->setTextColor(radar::kColorTagType, radar::kColorBackground);
+  //   s_draw->drawString(plane.type, anchor_x, ly);
+  // }
+  // ly += line_h;
+
+  if (plane.type[0] != '\0') {
     s_draw->setTextColor(radar::kColorLabel, radar::kColorBackground);
-    s_draw->drawString(plane.callsign, anchor_x, ly);
+    s_draw->drawString(plane.type, anchor_x, ly);
   }
   ly += line_h;
 
-  if (plane.type[0] != '\0') {
+  if (plane.speed[0] != '\0') {
     s_draw->setTextColor(radar::kColorTagType, radar::kColorBackground);
-    s_draw->drawString(plane.type, anchor_x, ly);
+    s_draw->drawString(plane.speed, anchor_x, ly);
   }
   ly += line_h;
 

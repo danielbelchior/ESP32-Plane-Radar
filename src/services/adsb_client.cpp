@@ -231,6 +231,20 @@ void formatAltitudeTag(const JsonObject& plane, char* out, size_t out_len) {
   }
 }
 
+void formatSpeedTag(const JsonObject& plane, char* out, size_t out_len) {
+  out[0] = '\0';
+  if (out_len == 0) {
+    return;
+  }
+
+  float speed = 0.0f;
+  if (readJsonFloat(plane, "gs", &speed) ||
+      readJsonFloat(plane, "tas", &speed) ||
+      readJsonFloat(plane, "ias", &speed)) {
+    snprintf(out, out_len, "%d kt", static_cast<int>(lroundf(speed)));
+  }
+}
+
 void fillTagFields(Aircraft* ac, const JsonObject& plane) {
   copyJsonStringTrimmed(plane, "flight", ac->callsign, sizeof(ac->callsign));
   if (ac->callsign[0] == '\0') {
@@ -239,6 +253,7 @@ void fillTagFields(Aircraft* ac, const JsonObject& plane) {
 
   copyJsonStringTrimmed(plane, "t", ac->type, sizeof(ac->type));
   formatAltitudeTag(plane, ac->alt, sizeof(ac->alt));
+  formatSpeedTag(plane, ac->speed, sizeof(ac->speed));
 }
 
 }  // namespace
