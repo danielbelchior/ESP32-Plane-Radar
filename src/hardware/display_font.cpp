@@ -1,3 +1,4 @@
+#include <Arduino.h>
 #include "hardware/display_font.h"
 
 #include "hardware/display.h"
