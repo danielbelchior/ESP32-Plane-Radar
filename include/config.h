@@ -45,8 +45,8 @@ constexpr bool kDisplayInvert = true;
 constexpr bool kDisplayRgbOrder = true;
 
 // --- Radar center defaults (overridden via WiFi setup portal) ---
-constexpr double kDefaultRadarLat = 51.5140;
-constexpr double kDefaultRadarLon = 5.5030;
+constexpr double kDefaultRadarLat = 51.5201;
+constexpr double kDefaultRadarLon = 5.5063;
 
 /** Poll adsb.fi (API public limit: 1 req/s). */
 constexpr unsigned long kAdsbFetchIntervalMs = 5000;

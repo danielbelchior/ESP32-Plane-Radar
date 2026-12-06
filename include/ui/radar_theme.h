@@ -9,8 +9,10 @@ constexpr int kSize = 224;
 constexpr int kCenterX = kSize / 2;
 constexpr int kCenterY = kSize / 2;
 
-/** Outermost grid ring (inside edge labels). */
-constexpr int kGridOuterRadius = 107;
+/** Space between the outer ring and the sprite edge, for N/S/E/W labels (px). */
+constexpr int kGridEdgeMarginPx = 13;
+/** Outermost grid ring (inside edge labels); scales with kSize (107 at 240). */
+constexpr int kGridOuterRadius = kSize / 2 - kGridEdgeMarginPx;
 
 /** N: offset from top edge (top_center, negative = up). */
 constexpr int kCardinalNorthOffsetY = -1;
@@ -73,6 +75,11 @@ constexpr uint8_t kGridB = 32;
 constexpr uint8_t kAircraftR = 255;
 constexpr uint8_t kAircraftG = 0;
 constexpr uint8_t kAircraftB = 0;
+/** Helicopters (category A7): round symbol in orange. */
+constexpr uint8_t kHeliR = 255;
+constexpr uint8_t kHeliG = 140;
+constexpr uint8_t kHeliB = 0;
+constexpr int kHelicopterRadiusPx = 5;
 constexpr uint8_t kTrackR = 255;
 constexpr uint8_t kTrackG = 0;
 constexpr uint8_t kTrackB = 255;
@@ -95,6 +102,7 @@ extern uint16_t kColorGrid;
 extern uint16_t kColorLabel;
 extern uint16_t kColorCenter;
 extern uint16_t kColorAircraft;
+extern uint16_t kColorHelicopter;
 extern uint16_t kColorTrackVector;
 extern uint16_t kColorTagType;
 extern uint16_t kColorTagAltitude;

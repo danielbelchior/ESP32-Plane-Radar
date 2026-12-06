@@ -19,6 +19,8 @@ struct Aircraft {
   char type[5];
   char alt[12];
   char speed[12];
+  /** ADS-B emitter category A7 (rotorcraft). */
+  bool is_helicopter;
 };
 
 constexpr size_t kMaxAircraft = 64;

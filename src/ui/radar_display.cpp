@@ -24,6 +24,7 @@ uint16_t kColorGrid = 0x0320;
 uint16_t kColorLabel = 0xFFFF;
 uint16_t kColorCenter = 0xFFFF;
 uint16_t kColorAircraft = 0x001F;
+uint16_t kColorHelicopter = 0x041F;
 uint16_t kColorTrackVector = 0xFFFF;
 uint16_t kColorTagType = 0x5DFF;
 uint16_t kColorTagAltitude = 0xFFE0;
@@ -182,9 +183,13 @@ void initPalette() {
   if (config::kDisplayRgbOrder) {
     radar::kColorAircraft =
         tft.color565(radar::kAircraftB, radar::kAircraftG, radar::kAircraftR);
+    radar::kColorHelicopter =
+        tft.color565(radar::kHeliB, radar::kHeliG, radar::kHeliR);
   } else {
     radar::kColorAircraft =
         tft.color565(radar::kAircraftR, radar::kAircraftG, radar::kAircraftB);
+    radar::kColorHelicopter =
+        tft.color565(radar::kHeliR, radar::kHeliG, radar::kHeliB);
   }
   radar::kColorTrackVector =
       tft.color565(radar::kTrackR, radar::kTrackG, radar::kTrackB);
@@ -347,11 +352,16 @@ int speedLineLengthPx(float gs_knots) {
   return len;
 }
 
-void noseTip(int cx, int cy, float heading_deg, int* tip_x, int* tip_y) {
+void noseTip(int cx, int cy, float heading_deg, int* tip_x, int* tip_y,
+             int len_px = radar::kAircraftNoseLenPx) {
   constexpr float kDegToRad = 0.01745329252f;
   const float rad = heading_deg * kDegToRad;
-  *tip_x = cx + static_cast<int>(lroundf(sinf(rad) * radar::kAircraftNoseLenPx));
-  *tip_y = cy - static_cast<int>(lroundf(cosf(rad) * radar::kAircraftNoseLenPx));
+  *tip_x = cx + static_cast<int>(lroundf(sinf(rad) * len_px));
+  *tip_y = cy - static_cast<int>(lroundf(cosf(rad) * len_px));
+}
+
+void drawHelicopterSymbol(int cx, int cy, uint16_t color) {
+  s_draw->fillSmoothCircle(cx, cy, radar::kHelicopterRadiusPx, color);
 }
 
 void drawHeadingTriangle(int cx, int cy, float heading_deg, uint16_t color) {
@@ -377,7 +387,8 @@ void drawHeadingTriangle(int cx, int cy, float heading_deg, uint16_t color) {
 }
 
 void drawSpeedVector(int cx, int cy, float heading_deg, float track_deg,
-                     float gs_knots, uint16_t color) {
+                     float gs_knots, uint16_t color,
+                     int start_px = radar::kAircraftNoseLenPx) {
   const int len = speedLineLengthPx(gs_knots);
   if (len <= 0) {
     return;
@@ -385,7 +396,7 @@ void drawSpeedVector(int cx, int cy, float heading_deg, float track_deg,
 
   int tip_x = 0;
   int tip_y = 0;
-  noseTip(cx, cy, heading_deg, &tip_x, &tip_y);
+  noseTip(cx, cy, heading_deg, &tip_x, &tip_y, start_px);
 
   constexpr float kDegToRad = 0.01745329252f;
   const float rad = track_deg * kDegToRad;
@@ -581,9 +592,17 @@ void drawAircraft() {
     const size_t i = items[d].index;
     const int x = items[d].x;
     const int y = items[d].y;
-    drawSpeedVector(x, y, planes[i].nose_deg, planes[i].track_deg,
-                    planes[i].gs_knots, radar::kColorTrackVector);
-    drawHeadingTriangle(x, y, planes[i].nose_deg, radar::kColorAircraft);
+    if (planes[i].is_helicopter) {
+      // Round symbol; the track vector starts at the circle edge, along track.
+      drawSpeedVector(x, y, planes[i].track_deg, planes[i].track_deg,
+                      planes[i].gs_knots, radar::kColorTrackVector,
+                      radar::kHelicopterRadiusPx);
+      drawHelicopterSymbol(x, y, radar::kColorHelicopter);
+    } else {
+      drawSpeedVector(x, y, planes[i].nose_deg, planes[i].track_deg,
+                      planes[i].gs_knots, radar::kColorTrackVector);
+      drawHeadingTriangle(x, y, planes[i].nose_deg, radar::kColorAircraft);
+    }
   }
   for (size_t d = 0; d < draw_count; ++d) {
     const size_t i = items[d].index;
@@ -704,6 +723,11 @@ void drawStaticGrid(Gfx& gfx) {
   gfx.setTextDatum(textdatum_t::top_left);
 }
 
+// The radar sprite can be smaller than the panel (radar::kSize < panel size);
+// center it so the rings line up with the round glass.
+constexpr int kFrameOffsetX = (config::kDisplayWidth - radar::kSize) / 2;
+constexpr int kFrameOffsetY = (config::kDisplayHeight - radar::kSize) / 2;
+
 bool ensureFrameSprite() {
   if (s_frame_ready) {
     return true;
@@ -726,7 +750,7 @@ void renderFrame() {
     const DrawScope scope(s_frame);
     drawAircraft();
   }
-  s_frame.pushSprite(0, 0);
+  s_frame.pushSprite(kFrameOffsetX, kFrameOffsetY);
   tft.setTextDatum(textdatum_t::top_left);
 }
 
@@ -737,6 +761,18 @@ void radarDisplayDraw() {
   initLabelMetrics();
 
   if (ensureFrameSprite()) {
+    // Full redraw: paint the border around the centered sprite too, so no
+    // leftovers from status screens remain outside the radar area.
+    // Only the strips outside the sprite are filled, to avoid a flash.
+    const int w = config::kDisplayWidth;
+    const int h = config::kDisplayHeight;
+    const int right_x = kFrameOffsetX + radar::kSize;
+    const int bottom_y = kFrameOffsetY + radar::kSize;
+    const uint16_t bg = radar::kColorBackground;
+    if (kFrameOffsetY > 0) tft.fillRect(0, 0, w, kFrameOffsetY, bg);
+    if (bottom_y < h) tft.fillRect(0, bottom_y, w, h - bottom_y, bg);
+    if (kFrameOffsetX > 0) tft.fillRect(0, kFrameOffsetY, kFrameOffsetX, radar::kSize, bg);
+    if (right_x < w) tft.fillRect(right_x, kFrameOffsetY, w - right_x, radar::kSize, bg);
     renderFrame();
     return;
   }

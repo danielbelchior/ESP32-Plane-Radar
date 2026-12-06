@@ -400,6 +400,11 @@ bool fetchUpdate(double center_lat, double center_lon, float fetch_radius_km) {
       if (seen_pos > 30.0f) seen_pos = 30.0f;
       parsed[n].pos_age_ms = static_cast<uint32_t>(seen_pos * 1000.0f);
 
+      // ADS-B emitter category A7 = rotorcraft.
+      parsed[n].is_helicopter =
+          plane["category"].is<const char*>() &&
+          strcmp(plane["category"].as<const char*>(), "A7") == 0;
+
       fillTagFields(&parsed[n], plane);
       ++n;
     }
